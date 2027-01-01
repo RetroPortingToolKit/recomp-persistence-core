@@ -110,7 +110,14 @@ static int atomic_replace_windows(RecompAtomicFile *file,HANDLE *publication)
 static char *atomic_absolute_path(const char *path)
 {
     size_t length=strlen(path);
-    if(path[0]=='/'){
+    int absolute=path[0]=='/';
+#ifdef __SWITCH__
+    /* libnx mounts are absolute at device:/ (e.g. sdmc:/switch/game).
+     * Keep the device on both the target and its adjacent staging file. */
+    size_t device=strcspn(path,":/");
+    if(device && path[device]==':' && path[device+1]=='/')absolute=1;
+#endif
+    if(absolute){
         char *result=malloc(length+1);
         if(result)memcpy(result,path,length+1);
         return result;
