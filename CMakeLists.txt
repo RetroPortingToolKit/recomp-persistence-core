@@ -3,9 +3,10 @@ project(recomp_persistence_core VERSION 0.1.0 LANGUAGES C CXX)
 include(CTest)
 find_package(Threads REQUIRED)
 
-# zlib: AUTO uses a system zlib >= 1.2.9 when one is found and otherwise builds
-# the pinned static copy carried in third_party/zlib (no install step).
-set(RECOMP_PERSISTENCE_ZLIB AUTO CACHE STRING "zlib provider: AUTO, SYSTEM or BUNDLED")
+# zlib: the pinned static copy carried in third_party/zlib, so a package never
+# needs a shared library that only the build computer has (MSYS2's zlib1.dll).
+# AUTO uses a system zlib >= 1.2.9 when one is found.
+set(RECOMP_PERSISTENCE_ZLIB BUNDLED CACHE STRING "zlib provider: AUTO, SYSTEM or BUNDLED")
 set_property(CACHE RECOMP_PERSISTENCE_ZLIB PROPERTY STRINGS AUTO SYSTEM BUNDLED)
 if(NOT RECOMP_PERSISTENCE_ZLIB MATCHES "^(AUTO|SYSTEM|BUNDLED)$")
   message(FATAL_ERROR "RECOMP_PERSISTENCE_ZLIB must be AUTO, SYSTEM or BUNDLED (got '${RECOMP_PERSISTENCE_ZLIB}')")
@@ -63,6 +64,11 @@ if(BUILD_TESTING)
     add_test(NAME persistence_${scenario} COMMAND persistence_${scenario}_test)
     set_tests_properties(persistence_${scenario} PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fixtures/${scenario}")
   endforeach()
+  add_test(NAME persistence_bundled_zlib COMMAND ${CMAKE_COMMAND}
+    "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}" "-DBINARY=${CMAKE_CURRENT_BINARY_DIR}/fixtures/zlib"
+    "-DGENERATOR=${CMAKE_GENERATOR}" "-DMAKE=${CMAKE_MAKE_PROGRAM}"
+    "-DC=${CMAKE_C_COMPILER}" "-DCXX=${CMAKE_CXX_COMPILER}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/bundled_zlib.cmake")
   add_executable(persistence_c_test tests/c_api.c)
   target_link_libraries(persistence_c_test PRIVATE recomp_persistence_core)
   add_test(NAME persistence_c_api COMMAND persistence_c_test)
